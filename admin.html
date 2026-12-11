@@ -193,20 +193,31 @@ document.getElementById("forgotPasswordBtn").addEventListener("click",async()=>{
   return;
  }
  message.textContent="";
- const redirectUrl=window.location.protocol==="file:"
+ const isLocalHost=["localhost","127.0.0.1"].includes(window.location.hostname);
+ const redirectUrl=window.location.protocol==="file:"||isLocalHost
   ?new URL("https://ab-store-bukittinggi.netlify.app/admin.html")
   :new URL(window.location.href);
  redirectUrl.search="";
  redirectUrl.hash="";
  redirectUrl.searchParams.set("reset-password","1");
- const {error}=await supabaseClient.auth.resetPasswordForEmail(emailInput.value.trim(),{
-  redirectTo:redirectUrl.toString()
- });
- if(error){
-  message.textContent=`Gagal mengirim email pemulihan: ${error.message}`;
-  return;
+ const button=document.getElementById("forgotPasswordBtn");
+ button.disabled=true;
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(emailInput.value.trim(),{
+   redirectTo:redirectUrl.toString()
+  });
+  if(error){
+   message.textContent=/rate limit|too many requests/i.test(error.message)
+    ?"Batas pengiriman email pemulihan Supabase tercapai. Tunggu hingga batasnya pulih sebelum mencoba lagi."
+    :`Gagal mengirim email pemulihan: ${error.message}`;
+   return;
+  }
+  message.textContent="Jika email terdaftar, tautan reset password akan dikirim.";
+ }catch(error){
+  message.textContent=`Gagal mengirim email pemulihan: ${error instanceof Error?error.message:"Kesalahan jaringan."}`;
+ }finally{
+  button.disabled=false;
  }
- message.textContent="Jika email terdaftar, tautan reset password akan dikirim.";
 });
 
 document.getElementById("passwordRecoveryForm").addEventListener("submit",async e=>{

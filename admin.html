@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - AB Store Bukittinggi</title>
+<style>
+:root{color-scheme:dark;--gold:#e3b04b;--gold2:#f6d98a;--bg:#090909;--card:#151515;--line:#332919;--muted:#aaa191}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(700px 420px at 50% -10%,#30240f 0%,var(--bg) 65%);color:#f4eee2;font-family:"Segoe UI",system-ui,sans-serif}
+.shell{min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:24px 16px 64px} h1,h2{color:var(--gold2);margin-top:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top-actions{display:flex;gap:8px}
+.card{background:rgba(21,21,21,.96);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.login-wrap{min-height:calc(100vh - 48px);display:grid;place-items:center}.login-card{width:min(440px,100%);padding:28px}
+.brand{text-align:center;margin-bottom:22px}.brand-mark{width:64px;height:64px;margin:0 auto 12px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold2);font-weight:800;font-size:20px}
+.brand h1{font-size:24px;margin:0}.brand p{margin:5px 0 0;color:var(--muted)}
+input,select,button{font:inherit} input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0d0d0d;color:#fff}
+button,a{text-decoration:none} button{padding:10px 13px;border-radius:10px;border:1px solid var(--gold);background:#201708;color:var(--gold2);cursor:pointer}
+button.primary{width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));color:#1b1403;font-weight:800}.danger{border-color:#8f4545;color:#ffaaa0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.row{display:flex;gap:8px;align-items:center}
+.login-form{display:grid;gap:10px}.login-form label{font-size:13px;color:var(--muted)}
+.product{display:grid;grid-template-columns:minmax(150px,2fr) 1fr 1fr 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.product:first-child{border-top:0}.muted{color:var(--muted);font-size:13px}.notice{padding:14px;border-radius:10px;border:1px solid #604d25;background:#241a09;color:var(--gold2);line-height:1.7}
+.notice code{display:block;margin-top:8px;padding:10px;border-radius:8px;background:#0d0d0d;color:#fff;overflow-wrap:anywhere}
+@media(max-width:700px){.product{grid-template-columns:1fr 1fr}.product strong{grid-column:1/-1}.top{align-items:flex-start}.top-actions{flex-direction:column}.login-wrap{align-items:start;padding-top:32px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<div class="wrap">
+<div class="top" hidden>
+<h1>Admin AB Store</h1>
+<div class="top-actions"><a href="index.html"><button type="button">Lihat Toko</button></a><button id="logoutBtn" type="button">Keluar</button></div>
+</div>
+
+<section id="setupSection" class="login-wrap">
+<div class="card login-card">
+<div class="brand"><div class="brand-mark">AB</div><h1>Konfigurasi Admin</h1><p>Hubungkan Supabase sebelum login.</p></div>
+<div class="notice">
+Isi <b>Project URL</b> dan <b>publishable/anon key</b> di file:
+<code>supabase-config.js</code>
+Gunakan key publik saja. Jangan masukkan <b>service_role key</b>.
+</div>
+</div>
+</section>
+
+<section id="loginSection" class="login-wrap" hidden>
+<div class="card login-card">
+<div class="brand"><div class="brand-mark">AB</div><h1>Admin AB Store</h1><p>Masuk untuk mengelola produk dan pesanan.</p></div>
+<form id="loginForm" class="login-form">
+<label for="email">Email admin</label>
+<input id="email" type="email" placeholder="nama@domain.com" autocomplete="email" required>
+<label for="password">Password</label>
+<input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+<button class="primary" type="submit">Masuk ke Dashboard</button>
+</form>
+</div>
+</section>
+
+<div id="adminArea" hidden>
+<section class="card">
+<h2>Tambah Produk</h2>
+<form id="productForm" class="grid">
+<input name="name" placeholder="Nama produk" required>
+<select name="condition" required><option value="Baru">Baru</option><option value="Second">Second</option></select>
+<input name="specs" placeholder="Spesifikasi / kondisi">
+<input name="price" type="number" min="0" placeholder="Harga" required>
+<input name="stock" type="number" min="0" value="0" required>
+<input name="sku" placeholder="SKU (opsional)">
+<input name="photo_path" placeholder="Foto, contoh: iphone-13.jpg">
+<button class="primary" type="submit">Tambah</button>
+</form>
+</section>
+
+<section class="card">
+<h2>Produk</h2>
+<div id="products"><div class="muted">Memuat...</div></div>
+</section>
+
+<section class="card">
+<h2>Pesanan</h2>
+<div id="orders"><div class="muted">Memuat...</div></div>
+</section>
+</div>
+</main>
+</div>
+
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const config=window.SUPABASE_CONFIG;
+const notice=t=>alert(t);
+let supabaseClient=null;
+
+if(!config||config.url.includes("ISI_PROJECT_URL")||config.anonKey.includes("ISI_PUBLISHABLE")){
+ document.querySelector(".top").hidden=true;
+ document.getElementById("loginSection").hidden=true;
+ document.getElementById("setupSection").hidden=false;
+} else {
+ supabaseClient=window.supabase.createClient(config.url,config.anonKey);
+ document.querySelector(".top").hidden=false;
+ document.getElementById("setupSection").hidden=true;
+ document.getElementById("loginSection").hidden=false;
+}
+
+async function isAdmin(){
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(!session)return false;
+ const {data,error}=await supabaseClient.from("store_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
+ return !error&&!!data;
+}
+async function refreshSession(){
+ if(!supabaseClient)return;
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(session&&await isAdmin()){
+  document.getElementById("loginSection").hidden=true;
+  document.getElementById("adminArea").hidden=false;
+  loadProducts(); loadOrders();
+ } else {
+  document.getElementById("loginSection").hidden=false;
+  document.getElementById("adminArea").hidden=true;
+ }
+}
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!supabaseClient)return;
+ const {error}=await supabaseClient.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+ if(error)return notice(error.message);
+ if(!await isAdmin())return notice("Akun ini bukan admin toko.");
+ refreshSession();
+});
+document.getElementById("logoutBtn").addEventListener("click",async()=>{
+ if(supabaseClient)await supabaseClient.auth.signOut();
+ refreshSession();
+});
+document.getElementById("productForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ const payload={
+  name:f.get("name").trim(),condition:f.get("condition"),specs:f.get("specs").trim(),
+  price:Number(f.get("price")),photo_path:f.get("photo_path").trim()||null,
+  sku:f.get("sku").trim()||null,is_active:true
+ };
+ const {data,error}=await supabaseClient.from("products").insert(payload).select("id").single();
+ if(error)return notice(error.message);
+ const stock=Number(f.get("stock"));
+ if(stock>0){
+  const {error:stockError}=await supabaseClient.rpc("adjust_product_stock",{p_product_id:data.id,p_new_stock:stock});
+  if(stockError)return notice(stockError.message);
+ }
+ e.target.reset(); loadProducts();
+});
+async function loadProducts(){
+ const {data,error}=await supabaseClient.from("products").select("*").order("name");
+ if(error){document.getElementById("products").textContent=error.message;return;}
+ document.getElementById("products").innerHTML=data.map(p=>`
+ <div class="product">
+ <strong>${escapeHtml(p.name)}<div class="muted">${escapeHtml(p.condition)} · ${escapeHtml(p.sku||"-")} · ${p.is_active ? "Aktif" : "Diarsipkan"}</div></strong>
+ <div>${escapeHtml(p.specs||"-")}</div>
+ <div>${rp(p.price)}</div>
+ <div>Stok: <input data-stock="${p.id}" type="number" min="0" value="${p.stock}" style="width:72px"></div>
+ <div class="row">
+ <button data-save="${p.id}">Simpan stok</button>
+ <button class="${p.is_active ? "danger" : ""}" data-toggle-active="${p.id}" data-active="${p.is_active}">${p.is_active ? "Arsipkan" : "Aktifkan"}</button>
+ </div>
+ </div>`).join("")||'<div class="muted">Belum ada produk.</div>';
+}
+document.getElementById("products").addEventListener("click",async e=>{
+ const save=e.target.closest("[data-save]");
+ const toggle=e.target.closest("[data-toggle-active]");
+ if(save){
+  const id=save.dataset.save;
+  const value=Number(document.querySelector(`[data-stock="${id}"]`).value);
+  const {error}=await supabaseClient.rpc("adjust_product_stock",{p_product_id:id,p_new_stock:value});
+  if(error)return notice(error.message);
+  loadProducts();
+ }
+ if(toggle&&confirm(toggle.dataset.active==="true"?"Arsipkan produk ini dari katalog?":"Aktifkan kembali produk ini?")){
+  const {error}=await supabaseClient.from("products").update({is_active:toggle.dataset.active!=="true"}).eq("id",toggle.dataset.toggleActive);
+  if(error)return notice(error.message);
+  loadProducts();
+ }
+});
+async function loadOrders(){
+ const {data,error}=await supabaseClient.from("orders").select("*").order("created_at",{ascending:false});
+ if(error){document.getElementById("orders").textContent=error.message;return;}
+ document.getElementById("orders").innerHTML=data.map(o=>`
+ <div class="product">
+ <strong>${escapeHtml(o.customer_name)}<div class="muted">${escapeHtml(o.phone)} · ${escapeHtml(o.channel)}</div></strong>
+ <div>${rp(o.total_amount)}</div>
+ <div>${escapeHtml(o.status)}</div>
+ <div></div>
+ <button data-cancel="${o.id}" class="danger">Batalkan</button>
+ </div>`).join("")||'<div class="muted">Belum ada pesanan.</div>';
+}
+document.getElementById("orders").addEventListener("click",async e=>{
+ const cancel=e.target.closest("[data-cancel]");
+ if(cancel&&confirm("Batalkan pesanan ini?")){
+  const {error}=await supabaseClient.rpc("cancel_order",{p_order_id:cancel.dataset.cancel});
+  if(error)return notice(error.message);
+  loadOrders();
+ }
+});
+function rp(n){return"Rp "+Number(n).toLocaleString("id-ID")}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+if(supabaseClient)supabaseClient.auth.onAuthStateChange(()=>refreshSession());
+refreshSession();
+</script>
+</body>
+</html>

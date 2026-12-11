@@ -208,7 +208,7 @@ document.getElementById("forgotPasswordBtn").addEventListener("click",async()=>{
   });
   if(error){
    message.textContent=/rate limit|too many requests/i.test(error.message)
-    ?"Batas pengiriman email pemulihan Supabase tercapai. Tunggu hingga batasnya pulih sebelum mencoba lagi."
+    ?"Batas email pemulihan Supabase tercapai. Tunggu minimal 1 menit. SMTP bawaan membatasi 2 email per jam; tunggu hingga 1 jam sejak email terakhir."
     :`Gagal mengirim email pemulihan: ${error.message}`;
    return;
   }

@@ -11,7 +11,10 @@
 body{margin:0;background:radial-gradient(700px 420px at 50% -10%,#30240f 0%,var(--bg) 65%);color:#f4eee2;font-family:"Segoe UI",system-ui,sans-serif}
 .shell{min-height:100vh}
 .wrap{max-width:1100px;margin:auto;padding:24px 16px 64px} h1,h2{color:var(--gold2);margin-top:0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top-actions{display:flex;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top-actions{display:flex;gap:8px;align-items:center}
+.role-badge{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 12px;border:1px solid;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.role-badge.owner{color:var(--gold2);background:rgba(227,176,75,.14);border-color:#a98235}
+.role-badge.staff{color:#a7d8ff;background:rgba(55,130,190,.16);border-color:#3e7191}
 .card{background:rgba(21,21,21,.96);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.18)}
 .login-wrap{min-height:calc(100vh - 48px);display:grid;place-items:center}.login-card{width:min(440px,100%);padding:28px}
 .brand{text-align:center;margin-bottom:22px}.brand-mark{width:64px;height:64px;margin:0 auto 12px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold2);font-weight:800;font-size:20px}
@@ -21,6 +24,14 @@ button,a{text-decoration:none} button{padding:10px 13px;border-radius:10px;borde
 button.primary{width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));color:#1b1403;font-weight:800}.danger{border-color:#8f4545;color:#ffaaa0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.row{display:flex;gap:8px;align-items:center}
 .login-form{display:grid;gap:10px}.login-form label{font-size:13px;color:var(--muted)}
+.password-field{position:relative}
+.password-field input{padding-right:50px}
+.password-toggle{position:absolute;right:8px;top:50%;width:36px;height:36px;padding:6px;display:grid;place-items:center;transform:translateY(-50%);border:0;background:transparent;color:var(--muted)}
+.password-toggle:hover{background:rgba(227,176,75,.12);color:var(--gold2)}
+.password-toggle:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.forgot-password{justify-self:end;padding:2px 0;border:0;background:transparent;color:var(--gold2);font-size:13px}
+.forgot-password:hover{text-decoration:underline}
 .product{display:grid;grid-template-columns:minmax(150px,2fr) 1fr 1fr 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
 .product:first-child{border-top:0}.muted{color:var(--muted);font-size:13px}.notice{padding:14px;border-radius:10px;border:1px solid #604d25;background:#241a09;color:var(--gold2);line-height:1.7}
 .notice code{display:block;margin-top:8px;padding:10px;border-radius:8px;background:#0d0d0d;color:#fff;overflow-wrap:anywhere}
@@ -32,7 +43,7 @@ button.primary{width:100%;background:linear-gradient(90deg,var(--gold2),var(--go
 <div class="wrap">
 <div class="top" hidden>
 <h1>Admin AB Store</h1>
-<div class="top-actions"><a href="index.html"><button type="button">Lihat Toko</button></a><button id="logoutBtn" type="button">Keluar</button></div>
+<div class="top-actions"><span id="roleLabel" class="role-badge" aria-live="polite"></span><a href="index.html"><button type="button">Lihat Toko</button></a><button id="logoutBtn" type="button">Keluar</button></div>
 </div>
 
 <section id="setupSection" class="login-wrap">
@@ -53,24 +64,56 @@ Gunakan key publik saja. Jangan masukkan <b>service_role key</b>.
 <label for="email">Email admin</label>
 <input id="email" type="email" placeholder="nama@domain.com" autocomplete="email" required>
 <label for="password">Password</label>
+<div class="password-field">
 <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+<button id="togglePassword" class="password-toggle" type="button" aria-label="Tampilkan password" aria-controls="password" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</div>
 <button class="primary" type="submit">Masuk ke Dashboard</button>
+<button id="forgotPasswordBtn" class="forgot-password" type="button">Lupa password?</button>
 </form>
+<p id="loginMessage" class="muted" aria-live="polite"></p>
+</div>
+</section>
+
+<section id="passwordRecoverySection" class="login-wrap" hidden>
+<div class="card login-card">
+<div class="brand"><div class="brand-mark">AB</div><h1>Buat Password Baru</h1><p>Masukkan password baru untuk akun admin.</p></div>
+<form id="passwordRecoveryForm" class="login-form">
+<label for="newPassword">Password baru</label>
+<div class="password-field">
+<input id="newPassword" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" required>
+<button id="toggleNewPassword" class="password-toggle" type="button" aria-label="Tampilkan password baru" aria-controls="newPassword" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</div>
+<label for="confirmNewPassword">Ulangi password baru</label>
+<div class="password-field">
+<input id="confirmNewPassword" type="password" placeholder="Ulangi password baru" autocomplete="new-password" minlength="8" required>
+<button id="toggleConfirmPassword" class="password-toggle" type="button" aria-label="Tampilkan password baru" aria-controls="confirmNewPassword" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</div>
+<button id="updatePasswordBtn" class="primary" type="submit">Simpan password baru</button>
+</form>
+<p id="passwordRecoveryMessage" class="muted" aria-live="polite"></p>
 </div>
 </section>
 
 <div id="adminArea" hidden>
 <section class="card">
-<h2>Tambah Produk</h2>
+<h2 id="productFormTitle">Tambah Produk</h2>
 <form id="productForm" class="grid">
 <input name="name" placeholder="Nama produk" required>
 <select name="condition" required><option value="Baru">Baru</option><option value="Second">Second</option></select>
 <input name="specs" placeholder="Spesifikasi / kondisi">
 <input name="price" type="number" min="0" placeholder="Harga" required>
-<input name="stock" type="number" min="0" value="0" required>
+<input id="productStockInput" name="stock" type="number" min="0" value="0" required>
 <input name="sku" placeholder="SKU (opsional)">
 <input name="photo_path" placeholder="Foto, contoh: iphone-13.jpg">
-<button class="primary" type="submit">Tambah</button>
+<button id="productSubmitBtn" class="primary" type="submit">Tambah</button>
+<button id="cancelProductEditBtn" type="button" hidden>Batal edit</button>
 </form>
 </section>
 
@@ -93,6 +136,15 @@ Gunakan key publik saja. Jangan masukkan <b>service_role key</b>.
 const config=window.SUPABASE_CONFIG;
 const notice=t=>alert(t);
 let supabaseClient=null;
+let currentRole=null;
+let productsById=new Map();
+let editingProductId=null;
+
+function setRoleBadge(role){
+ const badge=document.getElementById("roleLabel");
+ badge.textContent=role==="owner"?"Owner inti":role==="staff"?"Staf":"";
+ badge.className=role==="owner"?"role-badge owner":role==="staff"?"role-badge staff":"role-badge";
+}
 
 if(!config||config.url.includes("ISI_PROJECT_URL")||config.anonKey.includes("ISI_PUBLISHABLE")){
  document.querySelector(".top").hidden=true;
@@ -105,23 +157,130 @@ if(!config||config.url.includes("ISI_PROJECT_URL")||config.anonKey.includes("ISI
  document.getElementById("loginSection").hidden=false;
 }
 
-async function isAdmin(){
- const {data:{session}}=await supabaseClient.auth.getSession();
- if(!session)return false;
- const {data,error}=await supabaseClient.from("store_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
- return !error&&!!data;
+let passwordRecoveryMode=Boolean(
+ supabaseClient&&new URLSearchParams(window.location.search).get("reset-password")==="1"
+);
+
+function bindPasswordToggle(buttonId,inputId){
+ const input=document.getElementById(inputId);
+ const button=document.getElementById(buttonId);
+ button.addEventListener("click",()=>{
+  const reveal=input.type==="password";
+  input.type=reveal?"text":"password";
+  button.setAttribute("aria-label",reveal?"Sembunyikan password":"Tampilkan password");
+  button.setAttribute("aria-pressed",String(reveal));
+ });
 }
-async function refreshSession(){
+bindPasswordToggle("togglePassword","password");
+bindPasswordToggle("toggleNewPassword","newPassword");
+bindPasswordToggle("toggleConfirmPassword","confirmNewPassword");
+
+function showPasswordRecovery(){
+ document.querySelector(".top").hidden=true;
+ document.getElementById("setupSection").hidden=true;
+ document.getElementById("loginSection").hidden=true;
+ document.getElementById("adminArea").hidden=true;
+ document.getElementById("passwordRecoverySection").hidden=false;
+}
+if(passwordRecoveryMode)showPasswordRecovery();
+
+document.getElementById("forgotPasswordBtn").addEventListener("click",async()=>{
+ const emailInput=document.getElementById("email");
+ const message=document.getElementById("loginMessage");
  if(!supabaseClient)return;
- const {data:{session}}=await supabaseClient.auth.getSession();
- if(session&&await isAdmin()){
-  document.getElementById("loginSection").hidden=true;
-  document.getElementById("adminArea").hidden=false;
-  loadProducts(); loadOrders();
- } else {
+ if(!emailInput.checkValidity()){
+  emailInput.reportValidity();
+  return;
+ }
+ message.textContent="";
+ const redirectUrl=window.location.protocol==="file:"
+  ?new URL("https://ab-store-bukittinggi.netlify.app/admin.html")
+  :new URL(window.location.href);
+ redirectUrl.search="";
+ redirectUrl.hash="";
+ redirectUrl.searchParams.set("reset-password","1");
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(emailInput.value.trim(),{
+  redirectTo:redirectUrl.toString()
+ });
+ if(error){
+  message.textContent=`Gagal mengirim email pemulihan: ${error.message}`;
+  return;
+ }
+ message.textContent="Jika email terdaftar, tautan reset password akan dikirim.";
+});
+
+document.getElementById("passwordRecoveryForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!supabaseClient)return;
+ const newPassword=document.getElementById("newPassword").value;
+ const confirmPassword=document.getElementById("confirmNewPassword").value;
+ const message=document.getElementById("passwordRecoveryMessage");
+ const submitButton=document.getElementById("updatePasswordBtn");
+ if(newPassword!==confirmPassword){
+  message.textContent="Konfirmasi password tidak sama.";
+  return;
+ }
+ submitButton.disabled=true;
+ message.textContent="";
+ const {error}=await supabaseClient.auth.updateUser({password:newPassword});
+ submitButton.disabled=false;
+ if(error){
+  message.textContent=`Gagal memperbarui password: ${error.message}`;
+  return;
+ }
+ passwordRecoveryMode=false;
+ document.getElementById("passwordRecoverySection").hidden=true;
+ document.getElementById("passwordRecoveryForm").reset();
+ const cleanUrl=new URL(window.location.href);
+ cleanUrl.searchParams.delete("reset-password");
+ window.history.replaceState(null,"",cleanUrl.toString());
+ notice("Password berhasil diperbarui.");
+ await refreshSession(true);
+});
+
+async function refreshSession(showAccessError=false){
+ if(!supabaseClient||passwordRecoveryMode)return;
+ const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError){
+  currentRole=null;
+  setRoleBadge(null);
   document.getElementById("loginSection").hidden=false;
   document.getElementById("adminArea").hidden=true;
+  document.getElementById("loginMessage").textContent=sessionError.message;
+  return;
  }
+ if(!session){
+  currentRole=null;
+  setRoleBadge(null);
+  document.getElementById("loginMessage").textContent="";
+  document.getElementById("loginSection").hidden=false;
+  document.getElementById("adminArea").hidden=true;
+  return;
+ }
+ const {data:membership,error}=await supabaseClient.from("store_admins")
+  .select("role").eq("user_id",session.user.id).maybeSingle();
+ if(error){
+  currentRole=null;
+  setRoleBadge(null);
+  document.getElementById("loginSection").hidden=false;
+  document.getElementById("adminArea").hidden=true;
+  document.getElementById("loginMessage").textContent=`Gagal memeriksa akses admin: ${error.message}`;
+  return;
+ }
+ if(!membership||!["owner","staff"].includes(membership.role)){
+  currentRole=null;
+  setRoleBadge(null);
+  document.getElementById("loginSection").hidden=false;
+  document.getElementById("adminArea").hidden=true;
+  document.getElementById("loginMessage").textContent=showAccessError?"Akun ini belum diberi akses admin toko.":"";
+  return;
+ }
+ currentRole=membership.role;
+ setRoleBadge(currentRole);
+ document.getElementById("loginMessage").textContent="";
+ document.getElementById("loginSection").hidden=true;
+ document.getElementById("adminArea").hidden=false;
+ loadProducts(); loadOrders();
 }
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -131,33 +290,69 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
   password:document.getElementById("password").value
  });
  if(error)return notice(error.message);
- if(!await isAdmin())return notice("Akun ini bukan admin toko.");
- refreshSession();
+ await refreshSession(true);
 });
 document.getElementById("logoutBtn").addEventListener("click",async()=>{
- if(supabaseClient)await supabaseClient.auth.signOut();
+ if(supabaseClient){
+  const {error}=await supabaseClient.auth.signOut();
+  if(error)return notice(error.message);
+ }
  refreshSession();
 });
+const productForm=document.getElementById("productForm");
+const productStockInput=document.getElementById("productStockInput");
+function resetProductForm(){
+ editingProductId=null;
+ productForm.reset();
+ productStockInput.disabled=false;
+ document.getElementById("productFormTitle").textContent="Tambah Produk";
+ document.getElementById("productSubmitBtn").textContent="Tambah";
+ document.getElementById("cancelProductEditBtn").hidden=true;
+}
+function beginProductEdit(product){
+ editingProductId=product.id;
+ productForm.elements.namedItem("name").value=product.name;
+ productForm.elements.namedItem("condition").value=product.condition;
+ productForm.elements.namedItem("specs").value=product.specs||"";
+ productForm.elements.namedItem("price").value=product.price;
+ productForm.elements.namedItem("stock").value=product.stock;
+ productForm.elements.namedItem("sku").value=product.sku||"";
+ productForm.elements.namedItem("photo_path").value=product.photo_path||"";
+ productStockInput.disabled=true;
+ document.getElementById("productFormTitle").textContent="Edit Produk";
+ document.getElementById("productSubmitBtn").textContent="Simpan perubahan";
+ document.getElementById("cancelProductEditBtn").hidden=false;
+}
+document.getElementById("cancelProductEditBtn").addEventListener("click",resetProductForm);
 document.getElementById("productForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const f=new FormData(e.target);
+ const isEditing=editingProductId!==null;
  const payload={
   name:f.get("name").trim(),condition:f.get("condition"),specs:f.get("specs").trim(),
   price:Number(f.get("price")),photo_path:f.get("photo_path").trim()||null,
-  sku:f.get("sku").trim()||null,is_active:true
+  sku:f.get("sku").trim()||null
  };
- const {data,error}=await supabaseClient.from("products").insert(payload).select("id").single();
- if(error)return notice(error.message);
- const stock=Number(f.get("stock"));
- if(stock>0){
-  const {error:stockError}=await supabaseClient.rpc("adjust_product_stock",{p_product_id:data.id,p_new_stock:stock});
-  if(stockError)return notice(stockError.message);
+ let productId=editingProductId;
+ if(isEditing){
+  const {error}=await supabaseClient.from("products").update(payload).eq("id",editingProductId);
+  if(error)return notice(error.message);
+ }else{
+  const {data,error}=await supabaseClient.from("products").insert(payload).select("id").single();
+  if(error)return notice(error.message);
+  productId=data.id;
+  const stock=Number(f.get("stock"));
+  if(stock>0){
+   const {error:stockError}=await supabaseClient.rpc("adjust_product_stock",{p_product_id:productId,p_new_stock:stock});
+   if(stockError)return notice(stockError.message);
+  }
  }
- e.target.reset(); loadProducts();
+ resetProductForm(); loadProducts();
 });
 async function loadProducts(){
  const {data,error}=await supabaseClient.from("products").select("*").order("name");
  if(error){document.getElementById("products").textContent=error.message;return;}
+ productsById=new Map(data.map(p=>[p.id,p]));
  document.getElementById("products").innerHTML=data.map(p=>`
  <div class="product">
  <strong>${escapeHtml(p.name)}<div class="muted">${escapeHtml(p.condition)} · ${escapeHtml(p.sku||"-")} · ${p.is_active ? "Aktif" : "Diarsipkan"}</div></strong>
@@ -166,13 +361,20 @@ async function loadProducts(){
  <div>Stok: <input data-stock="${p.id}" type="number" min="0" value="${p.stock}" style="width:72px"></div>
  <div class="row">
  <button data-save="${p.id}">Simpan stok</button>
- <button class="${p.is_active ? "danger" : ""}" data-toggle-active="${p.id}" data-active="${p.is_active}">${p.is_active ? "Arsipkan" : "Aktifkan"}</button>
+ <button data-edit="${p.id}">Edit detail</button>
+ ${currentRole==="owner"?`<button class="${p.is_active ? "danger" : ""}" data-toggle-active="${p.id}" data-active="${p.is_active}">${p.is_active ? "Arsipkan" : "Aktifkan"}</button>`:""}
  </div>
  </div>`).join("")||'<div class="muted">Belum ada produk.</div>';
 }
 document.getElementById("products").addEventListener("click",async e=>{
  const save=e.target.closest("[data-save]");
  const toggle=e.target.closest("[data-toggle-active]");
+ const edit=e.target.closest("[data-edit]");
+ if(edit){
+  const product=productsById.get(edit.dataset.edit);
+  if(product)beginProductEdit(product);
+  return;
+ }
  if(save){
   const id=save.dataset.save;
   const value=Number(document.querySelector(`[data-stock="${id}"]`).value);
@@ -180,8 +382,10 @@ document.getElementById("products").addEventListener("click",async e=>{
   if(error)return notice(error.message);
   loadProducts();
  }
- if(toggle&&confirm(toggle.dataset.active==="true"?"Arsipkan produk ini dari katalog?":"Aktifkan kembali produk ini?")){
-  const {error}=await supabaseClient.from("products").update({is_active:toggle.dataset.active!=="true"}).eq("id",toggle.dataset.toggleActive);
+ if(toggle&&currentRole==="owner"&&confirm(toggle.dataset.active==="true"?"Arsipkan produk ini dari katalog?":"Aktifkan kembali produk ini?")){
+  const {error}=await supabaseClient.rpc("set_product_active",{
+   p_product_id:toggle.dataset.toggleActive,p_is_active:toggle.dataset.active!=="true"
+  });
   if(error)return notice(error.message);
   loadProducts();
  }
@@ -195,7 +399,7 @@ async function loadOrders(){
  <div>${rp(o.total_amount)}</div>
  <div>${escapeHtml(o.status)}</div>
  <div></div>
- <button data-cancel="${o.id}" class="danger">Batalkan</button>
+ ${["pending_confirmation","pending_payment"].includes(o.status)?`<button data-cancel="${o.id}" class="danger">Batalkan</button>`:""}
  </div>`).join("")||'<div class="muted">Belum ada pesanan.</div>';
 }
 document.getElementById("orders").addEventListener("click",async e=>{
@@ -208,8 +412,16 @@ document.getElementById("orders").addEventListener("click",async e=>{
 });
 function rp(n){return"Rp "+Number(n).toLocaleString("id-ID")}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-if(supabaseClient)supabaseClient.auth.onAuthStateChange(()=>refreshSession());
-refreshSession();
+if(supabaseClient)supabaseClient.auth.onAuthStateChange((event)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  passwordRecoveryMode=true;
+  showPasswordRecovery();
+  return;
+ }
+ if(passwordRecoveryMode)return;
+ window.setTimeout(()=>{void refreshSession();},0);
+});
+if(!passwordRecoveryMode)refreshSession();
 </script>
 </body>
 </html>
